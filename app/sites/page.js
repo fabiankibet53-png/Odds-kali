@@ -1,50 +1,37 @@
-'use client'
-import { useEffect, useState } from 'react'
-import { supabase, BETTING_SITES } from '../../lib/supabase'
-import { useRouter } from 'next/navigation'
+import { supabase } from '../../lib/supabase'
 
-export default function Sites() {
-  const [name, setName] = useState('')
-  const router = useRouter()
+export const dynamic = 'force-dynamic'
 
-  useEffect(() => {
-    async function checkUser() {
-      const { data } = await supabase.auth.getUser()
-      if (!data.user) {
-        router.push('/')
-        return
-      }
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('name')
-        .eq('id', data.user.id)
-        .single()
-      if (profile) setName(profile.name)
-    }
-    checkUser()
-  }, [])
+export default async function SitesPage() {
+  const { data, error } = await supabase
+    .from('sites')
+    .select('*')
 
-  async function logout() {
-    await supabase.auth.signOut()
-    router.push('/')
+  const sites = data ?? []
+
+  if (error) {
+    return (
+      <main style={{ padding: 20 }}>
+        <h1>Sites</h1>
+        <p>Error: {error.message}</p>
+      </main>
+    )
   }
 
   return (
-    <div>
-      <h2>Karibu {name} 👋</h2>
-      <p style={{color:'#aaa'}}>Chagua betting site unayotumia, tu kupe odds za hiyo site.</p>
+    <main style={{ padding: 20 }}>
+      <h1>Sites</h1>
 
-      <div className="grid" style={{marginTop:20}}>
-        {BETTING_SITES.map(site => (
-          <a key={site} href={`/packages/${site}`} className="site">
-            {site}
-          </a>
-        ))}
-      </div>
-
-      <button onClick={logout} style={{marginTop:30,background:'none',border:'1px solid #333',color:'#fff',padding:'12px 20px',borderRadius:10,width:'100%'}}>
-        Logout
-      </button>
-    </div>
+      {sites.length === 0 ? (
+        <p>No sites yet.</p>
+      ) : (
+        sites.map((site) => (
+          <div key={site.id} style={{ marginBottom: 16 }}>
+            <h2>{site.name || site.title || 'Untitled site'}</h2>
+            <p>{site.description || site.location || ''}</p>
+          </div>
+        ))
+      )}
+    </main>
   )
 }
